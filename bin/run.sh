@@ -88,7 +88,7 @@ sed -i 's/pending//g' "${workdir}"/src/test/scala/*
 # launcher already gives the compiler a fixed 768 MB heap, which a compile of a
 # few small files never fills, so G1's background threads and bookkeeping only
 # take CPU time away from the compile. The cache is dumped with the same
-# collector, as the JVM requires.
+# collector, so the build verifies it under the exact options a run uses.
 scalac -J-XX:AOTCache="${scalac_cache}" -J-Xlog:aot=off -J-XX:TieredStopAtLevel=1 -J-XX:+UseSerialGC \
     "-J${unsafe_warning_off}" \
     -classpath "${test_runner_jar}" -d "${workdir_target}" \

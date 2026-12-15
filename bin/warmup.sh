@@ -60,8 +60,8 @@ class WarmupTest extends AnyFunSuite with Matchers {
 SCALA
 
 # The compiler's cache is an AOT cache, dumped under the same JIT and garbage
-# collector options bin/run.sh compiles with, because the JVM only uses a cache
-# made under the same collector.
+# collector options bin/run.sh compiles with, so the build verifies it under the
+# exact options a run uses.
 echo "warmup: dumping ${cds_dir}/scalac.aot"
 scalac -J-XX:AOTCacheOutput="${cds_dir}/scalac.aot" -J-XX:TieredStopAtLevel=1 -J-XX:+UseSerialGC \
     "-J${unsafe_warning_off}" \
@@ -78,8 +78,9 @@ java -XX:ArchiveClassesAtExit="${cds_dir}/runner.jsa" "${unsafe_warning_off}" \
 # build log. `-Xshare:on`, and `-XX:AOTMode=on` for the AOT cache, turn that
 # silence into a refusal to start, so a classpath that has drifted out of step
 # with bin/run.sh fails the build here instead of quietly costing every run a
-# second. bin/run.sh itself leaves the
-# default `-Xshare:auto` in place, where a bad archive only costs speed.
+# second. bin/run.sh itself leaves the defaults in place, `-Xshare:auto` for the
+# archives and `-XX:AOTMode=auto` for the AOT cache, where a bad one only costs
+# speed.
 echo "warmup: verifying the archives are usable"
 scalac -J-XX:AOTMode=on -J-XX:AOTCache="${cds_dir}/scalac.aot" -J-XX:TieredStopAtLevel=1 -J-XX:+UseSerialGC \
     "-J${unsafe_warning_off}" \
