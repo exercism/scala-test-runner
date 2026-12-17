@@ -28,7 +28,7 @@ for attempt in 1 2 3; do
     # The JVM is killed once the checkpoint is written, so it never exits cleanly.
     # Generic CPU features let the checkpoint restore on any x86-64 machine.
     java -XX:CRaCCheckpointTo="${checkpoint_dir}" -XX:CPUFeatures=generic "${fast_run_options[@]}" \
-        Checkpoint "${warmup_dir}" "${rounds}" || true
+        FastRunCheckpoint "${warmup_dir}" "${rounds}" || true
     [ -f "${checkpoint_dir}/core.img" ] || { echo "No checkpoint was written." >&2; exit 1; }
     # Any user may run the container, so any user must be able to read the checkpoint.
     chmod -R a+rX "${checkpoint_dir}"

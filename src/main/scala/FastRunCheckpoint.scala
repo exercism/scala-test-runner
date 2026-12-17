@@ -8,11 +8,12 @@ import scala.jdk.CollectionConverters.*
   * Each job restores the saved process (see bin/run.sh), so it starts with the compiler and ScalaTest already loaded and
   * compiled by the JIT. The restore calls [[FastRun.main]] with the job's arguments, and that call does the job.
   */
-object Checkpoint:
+object FastRunCheckpoint:
 
   def main(args: Array[String]): Unit =
     val Array(corpus, rounds) = args
     warmUp(new File(corpus), rounds.toInt)
+    FastRun.prime()
     System.gc()
     Class.forName("jdk.crac.Core").getMethod("checkpointRestore").invoke(null)
     // A restored process carries on from here, while the restore runs FastRun.main on another thread.
@@ -39,6 +40,7 @@ object Checkpoint:
     for file <- entries(testSources) if file.isFile do
       Files.writeString(file.toPath, Files.readString(file.toPath, UTF_8).replace("pending", ""), UTF_8)
     val results = new File(workdir, "results.json")
+    FastRun.prime()
     FastRun.run(
       FastRun.Job(
         s"$workdir/target",
