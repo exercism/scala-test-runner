@@ -14,7 +14,13 @@ COPY build.sbt build.sbt
 # costs a couple of seconds and no image can be built with a red test suite.
 RUN sbt test assembly
 
-FROM eclipse-temurin:25.0.5.1_2-jdk-alpine@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78 AS runner
+# Azul's JRE build with CRaC, which saves a warmed-up JVM at image build and
+# restores it for each job (see bin/checkpoint.sh). It is the same JDK release
+# as the Temurin image this replaced, on Ubuntu, so the locale is set to UTF-8
+# as Temurin's image sets it.
+FROM azul/zulu-openjdk:25-jre-crac AS runner
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 
 # The compiler every solution is built with. build.sbt pins the same version for
 # the runner's own jar, and the two are read by different tools, so they are
@@ -23,7 +29,7 @@ ARG SCALA_VERSION=3.9.0
 
 WORKDIR /opt/test-runner
 
-RUN apk add --no-cache bash jq wget coreutils diffutils sed 
+RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/*
 ADD --unpack=true https://github.com/scala/scala3/releases/download/${SCALA_VERSION}/scala3-${SCALA_VERSION}.tar.gz /opt/
 RUN ln -s "/opt/scala3-${SCALA_VERSION}" /opt/scala
 
@@ -41,5 +47,10 @@ COPY bin/ bin/
 # that rewrote the assembly jar would leave the JVM quietly ignoring the
 # archive. bin/warmup.sh checks its own work, so such a mistake fails the build.
 RUN bin/warmup.sh
+
+# The track's exercises with their example solutions, which the checkpoint is
+# warmed up on.
+COPY warmup/ warmup/
+RUN bin/checkpoint.sh
 
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
