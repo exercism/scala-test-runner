@@ -75,6 +75,23 @@ cp -R "${input_dir}"/src "${workdir}"
 # Enable all pending tests
 sed -i 's/pending//g' "${workdir}"/src/test/scala/*
 
+# The check below tells whether the one-JVM run wrote results, so a results file
+# left over in the output folder must not be there to fool it.
+rm -f "${results_file}"
+
+# Compile, run the tests and write results.json in one JVM (see FastRun). It
+# calls the compiler with the classpath and properties the scalac launcher uses.
+java -XX:+UseSerialGC -Xmx1g "${unsafe_warning_off}" \
+    -classpath "/opt/scala/lib/scala.jar:/opt/scala/lib/with_compiler.jar:${test_runner_jar}" \
+    -Dscala.expandjavacp=true -Dscala.usejavacp=true -Dscala.home=/opt/scala \
+    FastRun "${workdir_target}" "${test_results_file}" "${workdir_test_sources}" "${build_log_file}" "${results_file}" \
+    "${workdir}"/src/main/scala/* "${workdir}"/src/test/scala/*
+
+if [ ! -f "${results_file}" ]; then
+echo "${slug}: the one-JVM run wrote no results, running the three JVMs"
+rm -rf "${workdir_target}" "${test_results_file}"
+mkdir -p "${workdir_target}"
+
 # Compile source and tests.
 #
 # `-XX:TieredStopAtLevel=1` holds the JIT at its first tier. Compiling a handful
@@ -102,6 +119,8 @@ java -XX:SharedArchiveFile="${runner_archive}" "${unsafe_warning_off}" \
 # Write the results.json file in the exercism format
 java -XX:SharedArchiveFile="${runner_archive}" -XX:TieredStopAtLevel=1 "${unsafe_warning_off}" \
     -jar "${test_runner_jar}" "${build_log_file}" "${test_results_file}" "${results_file}" &> "${runner_log_file}"
+
+fi
 
 # change workdir back to the original input_dir in the final results file
 sed -i "s~${workdir}~${input_dir}~g" "${results_file}"
