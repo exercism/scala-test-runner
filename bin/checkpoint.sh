@@ -8,9 +8,25 @@ set -euo pipefail
 
 source /opt/test-runner/bin/jvm-options.sh
 
-warmup_dir=/opt/test-runner/warmup
+track_dir=/tmp/track
+warmup_dir=/tmp/warmup-exercises
 rounds="${WARMUP_ROUNDS:-3}"
 max_ms="${CHECKPOINT_MAX_MS:-2500}"
+
+# Each of the track's exercises as a student would submit it, with the example
+# solution in place of the stub.
+assemble_warmup() {
+    rm -rf "${warmup_dir}"
+    local exercise config target
+    for exercise in "${track_dir}"/concept/* "${track_dir}"/practice/*; do
+        config="${exercise}/.meta/config.json"
+        target="${warmup_dir}/$(basename "${exercise}")"
+        mkdir -p "${target}"
+        cp -R "${exercise}/src" "${target}/"
+        cp "${exercise}/$(jq -r '(.files.example // .files.exemplar)[0]' "${config}")" \
+            "${target}/$(jq -r '.files.solution[0]' "${config}")"
+    done
+}
 
 restored_run_ms() {
     rm -rf /tmp/verify
@@ -22,6 +38,8 @@ restored_run_ms() {
     grep -q '"status":"pass"' /tmp/verify/results.json || { echo "A restored run of bob did not pass." >&2; exit 1; }
     echo $(( (end - start) / 1000000 ))
 }
+
+assemble_warmup
 
 for attempt in 1 2 3; do
     rm -rf "${checkpoint_dir}"
@@ -36,7 +54,7 @@ for attempt in 1 2 3; do
     ms=$(restored_run_ms)
     echo "checkpoint: a restored run of bob took ${ms} ms"
     if [ "${ms}" -lt "${max_ms}" ]; then
-        rm -rf /tmp/verify /tmp/exercise
+        rm -rf /tmp/verify /tmp/exercise "${warmup_dir}"
         exit 0
     fi
 done

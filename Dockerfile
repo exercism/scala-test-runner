@@ -14,6 +14,10 @@ COPY build.sbt build.sbt
 # costs a couple of seconds and no image can be built with a red test suite.
 RUN sbt test assembly
 
+# The track's exercises, whose example solutions the checkpoint is warmed up on
+# (see bin/checkpoint.sh). They stay in this stage, out of the final image.
+ADD --unpack=true https://github.com/exercism/scala/archive/refs/heads/main.tar.gz /track/
+
 # Azul's JRE build with CRaC, which saves a warmed-up JVM at image build and
 # restores it for each job (see bin/checkpoint.sh). It is the same JDK release
 # as the Temurin image this replaced, on Ubuntu, so the locale is set to UTF-8
@@ -48,9 +52,7 @@ COPY bin/ bin/
 # archive. bin/warmup.sh checks its own work, so such a mistake fails the build.
 RUN bin/warmup.sh
 
-# The track's exercises with their example solutions, which the checkpoint is
-# warmed up on.
-COPY warmup/ warmup/
-RUN bin/checkpoint.sh
+RUN --mount=type=bind,from=builder,source=/track/scala-main/exercises,target=/tmp/track \
+    bin/checkpoint.sh
 
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
