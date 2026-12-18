@@ -56,7 +56,7 @@ object TestRun:
     // `org.scalatest.tools.Runner.main`, which this replaces, exited explicitly for the same reason.
     System.exit(status)
 
-  private def run(args: Array[String]): Unit =
+  def run(args: Array[String]): Unit =
     args match
       case Array(classesFolderPath, testResultsFilePath, testSourcesFolderPath) =>
         val classesFolder = new File(classesFolderPath)

@@ -75,33 +75,56 @@ cp -R "${input_dir}"/src "${workdir}"
 # Enable all pending tests
 sed -i 's/pending//g' "${workdir}"/src/test/scala/*
 
-# Compile source and tests.
-#
-# `-XX:TieredStopAtLevel=1` holds the JIT at its first tier. Compiling a handful
-# of small files never runs long enough for the optimising tier to earn back
-# what it costs to reach it, and the same goes for reading a results file and
-# writing it out in another shape below. The test run in between is left alone:
-# that is the one JVM here running a student's own code, which may well hold a
-# loop worth optimising.
-#
-# `-XX:+UseSerialGC` collects garbage on the compiling thread. The scalac
-# launcher already gives the compiler a fixed 768 MB heap, which a compile of a
-# few small files never fills, so G1's background threads and bookkeeping only
-# take CPU time away from the compile. The cache is dumped with the same
-# collector, so the build verifies it under the exact options a run uses.
-scalac -J-XX:AOTCache="${scalac_cache}" -J-Xlog:aot=off -J-XX:TieredStopAtLevel=1 -J-XX:+UseSerialGC \
-    "-J${unsafe_warning_off}" \
-    -classpath "${test_runner_jar}" -d "${workdir_target}" \
-    "${workdir}"/src/main/scala/* "${workdir}"/src/test/scala/* &> "${build_log_file}"
+# The check below tells whether the one-JVM run wrote results, so a results file
+# left over in the output folder must not be there to fool it.
+rm -f "${results_file}"
 
-# run tests, recording what each test reported, printed, and ran to check it.
-# The test sources are read back for that last one, so they are passed along.
-java -XX:SharedArchiveFile="${runner_archive}" "${unsafe_warning_off}" \
-    -classpath "${test_runner_jar}" TestRun "${workdir_target}" "${test_results_file}" "${workdir_test_sources}"
+# Compile, run the tests and write results.json in one JVM (see FastRun). The
+# JVM is restored from a checkpoint made at image build (see bin/checkpoint.sh),
+# so the compiler and ScalaTest are already loaded and compiled by the JIT.
+source /opt/test-runner/bin/jvm-options.sh
+java -XX:CRaCRestoreFrom="${checkpoint_dir}" -XX:CRaCEngineOptions=log_level=error -classpath "${fast_run_classpath}" \
+    FastRun "${workdir_target}" "${test_results_file}" "${workdir_test_sources}" "${build_log_file}" "${results_file}" \
+    "${workdir}"/src/main/scala/* "${workdir}"/src/test/scala/*
 
-# Write the results.json file in the exercism format
-java -XX:SharedArchiveFile="${runner_archive}" -XX:TieredStopAtLevel=1 "${unsafe_warning_off}" \
-    -jar "${test_runner_jar}" "${build_log_file}" "${test_results_file}" "${results_file}" &> "${runner_log_file}"
+# The mode line goes to the job's stdout, so it shows whether jobs are falling
+# back, and bin/checkpoint.sh checks it.
+if [ -f "${results_file}" ]; then
+    echo "${slug}: mode=checkpoint"
+else
+    echo "${slug}: mode=fallback, the restored JVM wrote no results, running the three JVMs"
+    rm -rf "${workdir_target}" "${test_results_file}"
+    mkdir -p "${workdir_target}"
+
+    # Compile source and tests.
+    #
+    # `-XX:TieredStopAtLevel=1` holds the JIT at its first tier. Compiling a handful
+    # of small files never runs long enough for the optimising tier to earn back
+    # what it costs to reach it, and the same goes for reading a results file and
+    # writing it out in another shape below. The test run in between is left alone:
+    # that is the one JVM here running a student's own code, which may well hold a
+    # loop worth optimising.
+    #
+    # `-XX:+UseSerialGC` collects garbage on the compiling thread. The scalac
+    # launcher already gives the compiler a fixed 768 MB heap, which a compile of a
+    # few small files never fills, so G1's background threads and bookkeeping only
+    # take CPU time away from the compile. The cache is dumped with the same
+    # collector, so the build verifies it under the exact options a run uses.
+    scalac -J-XX:AOTCache="${scalac_cache}" -J-Xlog:aot=off -J-XX:TieredStopAtLevel=1 -J-XX:+UseSerialGC \
+        "-J${unsafe_warning_off}" \
+        -classpath "${test_runner_jar}" -d "${workdir_target}" \
+        "${workdir}"/src/main/scala/* "${workdir}"/src/test/scala/* &> "${build_log_file}"
+
+    # run tests, recording what each test reported, printed, and ran to check it.
+    # The test sources are read back for that last one, so they are passed along.
+    java -XX:SharedArchiveFile="${runner_archive}" "${unsafe_warning_off}" \
+        -classpath "${test_runner_jar}" TestRun "${workdir_target}" "${test_results_file}" "${workdir_test_sources}"
+
+    # Write the results.json file in the exercism format
+    java -XX:SharedArchiveFile="${runner_archive}" -XX:TieredStopAtLevel=1 "${unsafe_warning_off}" \
+        -jar "${test_runner_jar}" "${build_log_file}" "${test_results_file}" "${results_file}" &> "${runner_log_file}"
+
+fi
 
 # change workdir back to the original input_dir in the final results file
 sed -i "s~${workdir}~${input_dir}~g" "${results_file}"
