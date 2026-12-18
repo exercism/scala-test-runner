@@ -1,6 +1,8 @@
 import java.io.File
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path, StandardCopyOption}
+import org.json.JSONObject
+
 import scala.jdk.CollectionConverters.*
 
 /** Warms a [[FastRun]] JVM up on the track's exercises and saves it with CRaC, at image build.
@@ -51,7 +53,7 @@ object FastRunCheckpoint:
         (entries(new File(workdir, "src/main/scala")) ++ entries(testSources)).map(_.getPath),
       ),
     )
-    val passed = results.isFile && Files.readString(results.toPath, UTF_8).contains("\"status\":\"pass\"")
+    val passed = results.isFile && new JSONObject(Files.readString(results.toPath, UTF_8)).optString("status") == "pass"
     deleteRecursively(workdir.toPath)
     passed
 

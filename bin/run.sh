@@ -87,8 +87,12 @@ java -XX:CRaCRestoreFrom="${checkpoint_dir}" -XX:CRaCEngineOptions=log_level=err
     FastRun "${workdir_target}" "${test_results_file}" "${workdir_test_sources}" "${build_log_file}" "${results_file}" \
     "${workdir}"/src/main/scala/* "${workdir}"/src/test/scala/*
 
-if [ ! -f "${results_file}" ]; then
-    echo "${slug}: the restored JVM wrote no results, running the three JVMs"
+# The mode line goes to the job's stdout, so it shows whether jobs are falling
+# back, and bin/checkpoint.sh checks it.
+if [ -f "${results_file}" ]; then
+    echo "${slug}: mode=checkpoint"
+else
+    echo "${slug}: mode=fallback, the restored JVM wrote no results, running the three JVMs"
     rm -rf "${workdir_target}" "${test_results_file}"
     mkdir -p "${workdir_target}"
 

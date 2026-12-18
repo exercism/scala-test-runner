@@ -22,7 +22,7 @@ ADD --unpack=true https://github.com/exercism/scala/archive/refs/heads/main.tar.
 # restores it for each job (see bin/checkpoint.sh). It is the same JDK release
 # as the Temurin image this replaced, on Ubuntu, so the locale is set to UTF-8
 # as Temurin's image sets it.
-FROM azul/zulu-openjdk:25-jre-crac AS runner
+FROM azul/zulu-openjdk:25-jre-crac@sha256:cdb36cca0975a72ec56b864a5c04d3a908d6fe72b4b7f4d364e96f1f4e9aff05 AS runner
 
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 

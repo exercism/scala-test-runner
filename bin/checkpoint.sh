@@ -33,9 +33,11 @@ restored_run_ms() {
     cp -R "${warmup_dir}/bob" /tmp/verify
     local start end
     start=$(date +%s%N)
-    /opt/test-runner/bin/run.sh bob /tmp/verify /tmp/verify > /dev/null
+    local output
+    output=$(/opt/test-runner/bin/run.sh bob /tmp/verify /tmp/verify)
     end=$(date +%s%N)
-    grep -q '"status":"pass"' /tmp/verify/results.json || { echo "A restored run of bob did not pass." >&2; exit 1; }
+    grep -q 'mode=checkpoint' <<< "${output}" || { echo "A run of bob did not use the checkpoint: ${output}" >&2; exit 1; }
+    jq -e '.status == "pass"' /tmp/verify/results.json > /dev/null || { echo "A restored run of bob did not pass." >&2; exit 1; }
     echo $(( (end - start) / 1000000 ))
 }
 
