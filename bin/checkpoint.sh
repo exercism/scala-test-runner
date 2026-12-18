@@ -25,6 +25,8 @@ assemble_warmup() {
         cp -R "${exercise}/src" "${target}/"
         cp "${exercise}/$(jq -r '(.files.example // .files.exemplar)[0]' "${config}")" \
             "${target}/$(jq -r '.files.solution[0]' "${config}")"
+        # The untouched stub too: some don't compile, so this warms up the reporting of errors.
+        mkdir -p "${target}-stub" && cp -R "${exercise}/src" "${target}-stub/"
     done
 }
 
