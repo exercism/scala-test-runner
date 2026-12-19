@@ -36,20 +36,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /v
 ADD --unpack=true https://github.com/scala/scala3/releases/download/${SCALA_VERSION}/scala3-${SCALA_VERSION}.tar.gz /opt/
 RUN ln -s "/opt/scala3-${SCALA_VERSION}" /opt/scala
 
-ENV PATH="/opt/scala/bin:${PATH}"
-
 # Named after neither the Scala version nor its own: one jar under one name the
 # scripts keep across a version bump. Were the glob to match anything but the
 # assembly jar, the build would stop here rather than ship a wrong classpath.
 COPY --from=builder /build/target/scala-*/TestRunner-assembly-*.jar ./target/test-runner.jar
 COPY bin/ bin/
-
-# Dump the class caches bin/run.sh starts its JVMs with (see bin/warmup.sh). This
-# does a throwaway run to collect them, so it has to come last: an archive is
-# tied to the timestamp of every jar it was dumped against, and a later step
-# that rewrote the assembly jar would leave the JVM quietly ignoring the
-# archive. bin/warmup.sh checks its own work, so such a mistake fails the build.
-RUN bin/warmup.sh
 
 RUN --mount=type=bind,from=builder,source=/track/scala-main/exercises,target=/tmp/track \
     bin/checkpoint.sh
