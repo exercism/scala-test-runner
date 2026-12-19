@@ -22,6 +22,6 @@ lazy val root = (project in file("."))
     // for the SgfParsing, Alphametics, Forth, MatchingBrackets and Wordy exercises
     libraryDependencies += parserCombinators,
 
-    // FastRun calls the compiler in-process. The image runs it from the Scala distribution, so it stays out of the jar.
+    // FastRun calls the compiler directly. The image already has the compiler in /opt/scala, so we keep it out of the jar.
     libraryDependencies += "org.scala-lang" %% "scala3-compiler" % scalaVersion.value % Provided
   )

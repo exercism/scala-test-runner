@@ -14,16 +14,15 @@ COPY build.sbt build.sbt
 # costs a couple of seconds and no image can be built with a red test suite.
 RUN sbt test assembly
 
-# The track's exercises, whose example solutions the checkpoint is warmed up on
-# (see bin/checkpoint.sh). They stay in this stage, out of the final image.
+# bin/checkpoint.sh uses the track's exercises to warm up the JVM. We download them
+# in this stage to keep them out of the final image.
 ADD --unpack=true https://github.com/exercism/scala/archive/refs/heads/main.tar.gz /track/
 
-# Azul's JRE build with CRaC, which saves a warmed-up JVM at image build and
-# restores it for each job (see bin/checkpoint.sh). It is the same JDK release
-# as the Temurin image this replaced, on Ubuntu, so the locale is set to UTF-8
-# as Temurin's image sets it.
+# This image includes CRaC, which lets us save a warm JVM during the build and start
+# each student's run from it. Read bin/checkpoint.sh for details.
 FROM azul/zulu-openjdk:25-jre-crac@sha256:cdb36cca0975a72ec56b864a5c04d3a908d6fe72b4b7f4d364e96f1f4e9aff05 AS runner
 
+# Without a UTF-8 locale, Java would garble non-ASCII characters in the output.
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 
 # The compiler every solution is built with. build.sbt pins the same version for

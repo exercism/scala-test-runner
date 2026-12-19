@@ -75,20 +75,21 @@ cp -R "${input_dir}"/src "${workdir}"
 # Enable all pending tests
 sed -i 's/pending//g' "${workdir}"/src/test/scala/*
 
-# The check below tells whether the one-JVM run wrote results, so a results file
-# left over in the output folder must not be there to fool it.
+# Below, we check for a results file to see whether the run worked, so we first
+# remove any file left over from an earlier run.
 rm -f "${results_file}"
 
-# Compile, run the tests and write results.json in one JVM (see FastRun). The
-# JVM is restored from a checkpoint made at image build (see bin/checkpoint.sh),
-# so the compiler and ScalaTest are already loaded and compiled by the JIT.
+# We start from the warm JVM saved by bin/checkpoint.sh, so the compiler and
+# ScalaTest are already loaded and fast. FastRun then compiles the solution, runs
+# the tests and writes results.json in that one JVM.
 source /opt/test-runner/bin/jvm-options.sh
 java -XX:CRaCRestoreFrom="${checkpoint_dir}" -XX:CRaCEngineOptions=log_level=error -classpath "${fast_run_classpath}" \
     FastRun "${workdir_target}" "${test_results_file}" "${workdir_test_sources}" "${build_log_file}" "${results_file}" \
     "${workdir}"/src/main/scala/* "${workdir}"/src/test/scala/*
 
-# The mode line goes to the job's stdout, so it shows whether jobs are falling
-# back, and bin/checkpoint.sh checks it.
+# If the checkpoint didn't produce any results, we run the three steps in separate
+# JVMs, which is slower. We print which of the two happened, so that it shows in
+# the logs. bin/checkpoint.sh also reads that line.
 if [ -f "${results_file}" ]; then
     echo "${slug}: mode=checkpoint"
 else

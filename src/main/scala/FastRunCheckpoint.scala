@@ -5,10 +5,10 @@ import org.json.JSONObject
 
 import scala.jdk.CollectionConverters.*
 
-/** Warms a [[FastRun]] JVM up on the track's exercises and saves it with CRaC, at image build.
+/** Warms up a JVM by running the track's exercises through [[FastRun]], then saves it to disk with CRaC.
   *
-  * Each job restores the saved process (see bin/run.sh), so it starts with the compiler and ScalaTest already loaded and
-  * compiled by the JIT. The restore calls [[FastRun.main]] with the job's arguments, and that call does the job.
+  * bin/checkpoint.sh runs this during the Docker build. For each student's run, bin/run.sh starts the saved JVM, which
+  * then calls [[FastRun.main]] with that run's arguments.
   */
 object FastRunCheckpoint:
 
@@ -19,10 +19,10 @@ object FastRunCheckpoint:
     System.gc()
     Class.forName("jdk.crac.Core").getMethod("checkpointRestore").invoke(null)
 
-    // A restored process carries on from here, while the restore runs FastRun.main on another thread.
+    // When a student's run starts the saved JVM, FastRun.main runs on another thread. This thread also carries on from
+    // here, so we make it sleep.
     Thread.sleep(Long.MaxValue)
 
-  /** Runs every exercise in `corpus` the way bin/run.sh runs a job, `rounds` times over. */
   private def warmUp(corpus: File, rounds: Int): Unit =
     val exercises = corpus.listFiles.filter(_.isDirectory).sortBy(_.getName).toList
     for round <- 1 to rounds do
@@ -58,7 +58,7 @@ object FastRunCheckpoint:
     deleteRecursively(workdir.toPath)
     passed
 
-  // What the shell glob `folder/*` expands to.
+  // We skip hidden files and sort by name, so that the compiler gets the same files in the same order as from bin/run.sh.
   private def entries(folder: File): List[File] =
     Option(folder.listFiles).toList.flatten.filterNot(_.getName.startsWith(".")).sortBy(_.getName)
 
