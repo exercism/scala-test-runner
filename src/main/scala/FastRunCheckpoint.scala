@@ -18,6 +18,7 @@ object FastRunCheckpoint:
     FastRun.prime()
     System.gc()
     Class.forName("jdk.crac.Core").getMethod("checkpointRestore").invoke(null)
+
     // A restored process carries on from here, while the restore runs FastRun.main on another thread.
     Thread.sleep(Long.MaxValue)
 

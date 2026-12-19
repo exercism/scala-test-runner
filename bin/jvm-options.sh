@@ -6,6 +6,7 @@
 fast_run_classpath="/opt/scala/lib/scala.jar:/opt/scala/lib/with_compiler.jar:/opt/test-runner/target/test-runner.jar"
 fast_run_options=(
     -XX:+UseSerialGC -Xmx1g -XX:-UsePerfData
+
     # Without this, the collections before the checkpoint throw away the compiled
     # code of about half the checkpoints, and every restored job is then slow.
     -XX:-UseCodeCacheFlushing

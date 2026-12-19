@@ -24,6 +24,7 @@ object FastRun:
         run(Job(classesFolder, testResultsFile, testSourcesFolder, buildLogFile, resultsFile, sources))
         System.out.flush()
         System.err.flush()
+
         // A solution may leave a non-daemon thread running, as TestRun's own main explains.
         Runtime.getRuntime.halt(0)
       case _ =>
@@ -47,6 +48,7 @@ object FastRun:
     val hook = new Thread(() => writeResults(job))
     Runtime.getRuntime.addShutdownHook(hook)
     compile(job)
+
     // Application ignores the test results whenever the build log holds an error, so there is no need to run them.
     if Application.findErrorsInLog(job.buildLogFile).isEmpty then runTests(job)
     writeResults(job)
@@ -70,6 +72,7 @@ object FastRun:
   /** Returns whether the compile had no errors. */
   private def compileLogging(compiler: LoadedCompiler, args: Array[String], buildLogFile: String): Boolean =
     val log = new PrintStream(new FileOutputStream(buildLogFile), true, System.err.charset)
+
     // `Console.withErr` only applies to the thread it is called on, so the redirection happens on the compiler's thread.
     try
       onCompilerThread {

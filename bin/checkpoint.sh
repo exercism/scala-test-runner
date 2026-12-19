@@ -25,6 +25,7 @@ assemble_warmup() {
         cp -R "${exercise}/src" "${target}/"
         cp "${exercise}/$(jq -r '(.files.example // .files.exemplar)[0]' "${config}")" \
             "${target}/$(jq -r '.files.solution[0]' "${config}")"
+
         # The untouched stub too: some don't compile, so this warms up the reporting of errors.
         mkdir -p "${target}-stub" && cp -R "${exercise}/src" "${target}-stub/"
     done
@@ -47,11 +48,13 @@ assemble_warmup
 
 for attempt in 1 2 3; do
     rm -rf "${checkpoint_dir}"
+
     # The JVM is killed once the checkpoint is written, so it never exits cleanly.
     # Generic CPU features let the checkpoint restore on any x86-64 machine.
     java -XX:CRaCCheckpointTo="${checkpoint_dir}" -XX:CPUFeatures=generic "${fast_run_options[@]}" \
         FastRunCheckpoint "${warmup_dir}" "${rounds}" || true
     [ -f "${checkpoint_dir}/core.img" ] || { echo "No checkpoint was written." >&2; exit 1; }
+
     # Any user may run the container, so any user must be able to read the checkpoint.
     chmod -R a+rX "${checkpoint_dir}"
     restored_run_ms > /dev/null
