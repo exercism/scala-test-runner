@@ -7,9 +7,8 @@ import java.util.concurrent.{Callable, Executors}
 
 /** Compiles a solution, runs its tests and writes results.json in one JVM.
   *
-  * It does the same three steps as running `scalac`, [[TestRun]] and [[Application]] one after another, and passes the
-  * same files between them, so the results are the same. Using one JVM means that we can save it once it is warm, and
-  * start each student's run from there. Read bin/checkpoint.sh for details.
+  * Using one JVM means that we can save it once it is warm, and start each student's run from there. Read
+  * bin/checkpoint.sh for details.
   */
 object FastRun:
 

@@ -41,21 +41,6 @@ case class TestOutcome(
   */
 object TestRun:
 
-  def main(args: Array[String]): Unit =
-    val status =
-      try
-        run(args)
-        0
-      catch
-        case error: Throwable =>
-          error.printStackTrace()
-          1
-    System.out.flush()
-    // A solution is free to leave a non-daemon thread running - an executor it never shut down, say - and that would
-    // keep this JVM alive long after the results are on disk, hanging the run until the platform gives up on it.
-    // `org.scalatest.tools.Runner.main`, which this replaces, exited explicitly for the same reason.
-    System.exit(status)
-
   def run(args: Array[String]): Unit =
     args match
       case Array(classesFolderPath, testResultsFilePath, testSourcesFolderPath) =>
