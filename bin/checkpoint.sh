@@ -22,17 +22,18 @@ max_ms="${CHECKPOINT_MAX_MS:-2500}"
 # as if a student had solved it, and once with the stub left as it is.
 assemble_warmup() {
     rm -rf "${warmup_dir}"
+    mkdir "${warmup_dir}"
     local exercise config target
     for exercise in "${track_dir}"/concept/* "${track_dir}"/practice/*; do
         config="${exercise}/.meta/config.json"
-        target="${warmup_dir}/$(basename "${exercise}")"
-        mkdir -p "${target}"
+        target="${warmup_dir}/${exercise##*/}"
+        mkdir "${target}"
         cp -R "${exercise}/src" "${target}/"
         cp "${exercise}/$(jq -r '(.files.example // .files.exemplar)[0]' "${config}")" \
             "${target}/$(jq -r '.files.solution[0]' "${config}")"
 
         # Some stubs don't compile, so running them warms up the code that reports compile errors.
-        mkdir -p "${target}-stub" && cp -R "${exercise}/src" "${target}-stub/"
+        mkdir "${target}-stub" && cp -R "${exercise}/src" "${target}-stub/"
     done
 }
 
@@ -58,14 +59,14 @@ for attempt in 1 2 3; do
     # the JVM crashes when it looks up a new system function on an older CPU.
     LD_BIND_NOW=1 java -XX:CRaCCheckpointTo="${checkpoint_dir}" -XX:CPUFeatures=generic "${fast_run_options[@]}" \
         FastRunCheckpoint "${warmup_dir}" "${rounds}" || true
-    [ -f "${checkpoint_dir}/core.img" ] || { echo "No checkpoint was written." >&2; exit 1; }
+    [[ -f "${checkpoint_dir}/core.img" ]] || { echo "No checkpoint was written." >&2; exit 1; }
 
     # The container can run as any user, so every user needs to be able to read the checkpoint.
     chmod -R a+rX "${checkpoint_dir}"
     restored_run_ms > /dev/null
     ms=$(restored_run_ms)
     echo "checkpoint: a restored run of bob took ${ms} ms"
-    if [ "${ms}" -lt "${max_ms}" ]; then
+    if (( ms < max_ms )); then
         rm -rf /tmp/verify /tmp/exercise "${warmup_dir}"
         exit 0
     fi

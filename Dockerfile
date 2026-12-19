@@ -32,8 +32,8 @@ ARG SCALA_VERSION=3.9.0
 
 WORKDIR /opt/test-runner
 
-RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/*
 ADD --unpack=true https://github.com/scala/scala3/releases/download/${SCALA_VERSION}/scala3-${SCALA_VERSION}.tar.gz /opt/
+RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/*
 RUN ln -s "/opt/scala3-${SCALA_VERSION}" /opt/scala
 
 # Named after neither the Scala version nor its own: one jar under one name the
