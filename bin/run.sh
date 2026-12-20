@@ -53,6 +53,10 @@ sed -i 's/pending//g' "${workdir}"/src/test/scala/*
 # ScalaTest are already loaded and fast. FastRun then compiles the solution, runs
 # the tests and writes results.json in that one JVM.
 source /opt/test-runner/bin/jvm-options.sh
+
+# If the checkpoint isn't in memory yet, reading it straight through is faster than
+# letting the JVM read it in small pieces.
+cat "${checkpoint_dir}/core.img" > /dev/null &
 java -XX:CRaCRestoreFrom="${checkpoint_dir}" -XX:CRaCEngineOptions=log_level=error -classpath "${fast_run_classpath}" \
     FastRun "${workdir_target}" "${test_results_file}" "${workdir_test_sources}" "${build_log_file}" "${results_file}" \
     "${workdir}"/src/main/scala/* "${workdir}"/src/test/scala/*

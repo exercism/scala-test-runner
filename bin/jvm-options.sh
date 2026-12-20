@@ -11,6 +11,10 @@ fast_run_options=(
     # option, that sometimes deletes the code compiled during the warm-up, and
     # every student's run is then slow.
     -XX:-UseCodeCacheFlushing
+
+    # CRaC saves the whole heap, including the parts that aren't in use. These options
+    # keep the heap small, so the checkpoint is smaller and quicker to read from disk.
+    -XX:MinHeapFreeRatio=1 -XX:MaxHeapFreeRatio=5
     --sun-misc-unsafe-memory-access=allow
     -Dscala.expandjavacp=true -Dscala.usejavacp=true -Dscala.home=/opt/scala
     -classpath "${fast_run_classpath}"
