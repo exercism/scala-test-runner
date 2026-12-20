@@ -4,14 +4,6 @@ import java.nio.charset.StandardCharsets.UTF_8
 import scala.io.Source
 
 object Application:
-  @main
-  def run(
-    buildLogFilePath: String,
-    testResultsFilePath: String,
-    resultsJsonFilePath: String,
-  ): Unit =
-    writeResultsJSON(buildLogFilePath, testResultsFilePath, resultsJsonFilePath)
-
   def writeResultsJSON(
     buildLogFilePath: String,
     testResultsFilePath: String,
