@@ -56,15 +56,16 @@ object FastRun:
 
   /** Compiles the sources, and writes everything the compiler prints to the build log.
     *
-    * If there are errors, we compile again with a new compiler. When the compiler reports an error, it suggests imports
-    * from the classes it has already loaded. The compiler saved in the checkpoint has loaded extra classes, so it can
-    * suggest imports that `scalac` wouldn't. A new compiler gives the same messages as `scalac`.
+    * When the compiler reports an error, it sometimes suggests imports from the classes it has already loaded. The
+    * compiler saved in the checkpoint has loaded extra classes, so it can suggest imports that `scalac` wouldn't. If it
+    * suggests any, we compile again with a new compiler, which gives the same messages as `scalac`.
     */
   def compile(job: Job): Unit =
     val args     = Array("-classpath", testRunnerJar, "-d", job.classesFolder) ++ job.sources
     val compiler = takeCompiler()
     val compiled = compileLogging(compiler, args, job.buildLogFile)
-    if !compiled && compiler.loaded then compileLogging(new LoadedCompiler, args, job.buildLogFile)
+    if !compiled && Application.readBuildLog(job.buildLogFile).contains("following import") then
+      compileLogging(new LoadedCompiler, args, job.buildLogFile)
 
   /** Returns whether the compile had no errors. */
   private def compileLogging(compiler: LoadedCompiler, args: Array[String], buildLogFile: String): Boolean =
@@ -103,14 +104,11 @@ object FastRun:
       def newRootContext = initCtx
     private val root = driver.newRootContext
 
-    var loaded = false
-
     /** Returns whether the compile had no errors. We reset the settings each time, so that one compile's settings don't
       * carry over to the next.
       */
     def compile(args: Array[String]): Boolean =
       val context = root.fresh.setSettings(root.settings.defaultState).setReporter(new ConsoleReporter())
-      loaded = true
       !driver.process(args, context).hasErrors
 
   // The compiler fails if a second thread uses it, so we run every compile on this thread.
