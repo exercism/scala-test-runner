@@ -2,7 +2,7 @@
 # names a Scala version in its tag and none of them names 3.9.0 yet, but sbt
 # resolves `scalaVersion` from build.sbt either way - the warmed compiler would
 # go unused, and the tag would be one more thing to re-pin at the next bump.
-FROM sbtscala/scala-sbt:eclipse-temurin-25.0.5_8_2.x@sha256:ba9cdb179d54fb9f2afc0b0d3cab592fdc4814b7696b519476050c2fa9366d9b AS builder
+FROM sbtscala/scala-sbt:eclipse-temurin-27.0.1.0_2.x@sha256:5b7f91ad2c7b85ce381a0a47b6f72a8d2b62a743d3e3d50869348cfea4394607 AS builder
 
 WORKDIR /build
 
