@@ -20,7 +20,7 @@ ADD --unpack=true https://github.com/exercism/scala/archive/refs/heads/main.tar.
 
 # This image includes CRaC, which lets us save a warm JVM during the build and start
 # each student's run from it. Read bin/checkpoint.sh for details.
-FROM azul/zulu-openjdk:25-jre-crac@sha256:cdb36cca0975a72ec56b864a5c04d3a908d6fe72b4b7f4d364e96f1f4e9aff05 AS runner
+FROM azul/zulu-openjdk:27-jre-crac@sha256:6b2585ed45d06e2fa1d32424b2f2e66414d8b7789358bb977c11ba3adca7fb8b AS runner
 
 # Without a UTF-8 locale, Java would garble non-ASCII characters in the output.
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
